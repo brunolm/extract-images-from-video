@@ -10,7 +10,7 @@ pub fn run() {
 }
 
 #[tauri::command]
-async fn extract_images(video_path: String) -> Result<String, String> {
+async fn extract_images(video_path: String, fps: f64) -> Result<String, String> {
     let video = PathBuf::from(&video_path);
     if !video.is_file() {
         return Err(format!("Video file not found: {video_path}"));
@@ -29,8 +29,12 @@ async fn extract_images(video_path: String) -> Result<String, String> {
     std::fs::create_dir_all(&out_dir)
         .map_err(|e| format!("Could not create output folder {}: {e}", out_dir.display()))?;
 
-    let output = ffmpeg_command()
-        .args(["-y", "-i", &video_path, "-qscale:v", "2"])
+    let mut cmd = ffmpeg_command();
+    cmd.args(["-y", "-i", &video_path, "-qscale:v", "2"]);
+    if fps > 0.0 {
+        cmd.args(["-vf", &format!("fps={fps}")]);
+    }
+    let output = cmd
         .arg(out_dir.join("frame_%06d.jpg"))
         .output()
         .map_err(|e| format!("Failed to run ffmpeg (is it installed and on PATH?): {e}"))?;

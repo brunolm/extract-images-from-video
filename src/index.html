@@ -37,6 +37,16 @@
         opacity: 0.5;
         cursor: default;
       }
+      label {
+        font-size: 0.9rem;
+        margin-bottom: -8px;
+      }
+      select {
+        padding: 8px 12px;
+        font-size: 1rem;
+        border-radius: 8px;
+        border: 1px solid #8884;
+      }
       #video-path {
         font-size: 0.85rem;
         opacity: 0.8;
@@ -61,6 +71,15 @@
       <h1>Extract Images from Video</h1>
       <button id="pick-video">Select video…</button>
       <div id="video-path"></div>
+      <label for="fps">Frames to extract</label>
+      <select id="fps">
+        <option value="0.2">1 image every 5 seconds</option>
+        <option value="0.5">1 image every 2 seconds</option>
+        <option value="1" selected>1 image per second</option>
+        <option value="2">2 images per second</option>
+        <option value="5">5 images per second</option>
+        <option value="0">Every frame (a lot of images!)</option>
+      </select>
       <button id="extract" disabled>Extract images</button>
       <div id="status"></div>
     </main>
@@ -101,7 +120,8 @@
         setStatus("Extracting frames… this may take a while.");
 
         try {
-          const outDir = await invoke("extract_images", { videoPath });
+          const fps = parseFloat(document.getElementById("fps").value);
+          const outDir = await invoke("extract_images", { videoPath, fps });
           setStatus(`Done! Frames saved to: ${outDir}`, "success");
         } catch (err) {
           setStatus(`Failed: ${err}`, "error");
