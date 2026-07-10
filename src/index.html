@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Extract Images from Video</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: "Segoe UI", system-ui, sans-serif;
+      }
+      body {
+        margin: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+      }
+      main {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        width: min(460px, 90vw);
+      }
+      h1 {
+        font-size: 1.25rem;
+        margin: 0;
+      }
+      button {
+        padding: 10px 16px;
+        font-size: 1rem;
+        border-radius: 8px;
+        border: 1px solid #8884;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      #video-path {
+        font-size: 0.85rem;
+        opacity: 0.8;
+        word-break: break-all;
+        min-height: 1.2em;
+      }
+      #status {
+        font-size: 0.9rem;
+        min-height: 1.2em;
+        word-break: break-all;
+      }
+      #status.error {
+        color: #e5534b;
+      }
+      #status.success {
+        color: #2da44e;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Extract Images from Video</h1>
+      <button id="pick-video">Select video…</button>
+      <div id="video-path"></div>
+      <button id="extract" disabled>Extract images</button>
+      <div id="status"></div>
+    </main>
+    <script>
+      const { invoke } = window.__TAURI__.core;
+      const { open } = window.__TAURI__.dialog;
+
+      const pickButton = document.getElementById("pick-video");
+      const extractButton = document.getElementById("extract");
+      const videoPathEl = document.getElementById("video-path");
+      const statusEl = document.getElementById("status");
+
+      let videoPath = null;
+
+      pickButton.addEventListener("click", async () => {
+        const selected = await open({
+          multiple: false,
+          filters: [
+            {
+              name: "Videos",
+              extensions: ["mp4", "mkv", "avi", "mov", "webm", "wmv", "flv", "m4v", "ts", "mpg", "mpeg", "*"],
+            },
+          ],
+        });
+        if (!selected) return;
+
+        videoPath = selected;
+        videoPathEl.textContent = selected;
+        extractButton.disabled = false;
+        setStatus("");
+      });
+
+      extractButton.addEventListener("click", async () => {
+        if (!videoPath) return;
+
+        pickButton.disabled = true;
+        extractButton.disabled = true;
+        setStatus("Extracting frames… this may take a while.");
+
+        try {
+          const outDir = await invoke("extract_images", { videoPath });
+          setStatus(`Done! Frames saved to: ${outDir}`, "success");
+        } catch (err) {
+          setStatus(`Failed: ${err}`, "error");
+        } finally {
+          pickButton.disabled = false;
+          extractButton.disabled = false;
+        }
+      });
+
+      function setStatus(message, kind) {
+        statusEl.textContent = message;
+        statusEl.className = kind || "";
+      }
+    </script>
+  </body>
+</html>
